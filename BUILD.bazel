@@ -1,0 +1,15 @@
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+
+# No specs/ and no proofs/: the verdict is the dialect's own, "safe, but it may panic".
+# Default level (a dev build).
+rattle_binary(
+    name = "bfs",
+    deps = ["@rattle//library/std"],
+)
+
+# The same crate at O3 ("the fastest code").
+rattle_binary(
+    name = "bfs_o3",
+    o3 = True,
+    deps = ["@rattle//library/std"],
+)
