@@ -22,11 +22,36 @@ Rust, so both compilers get [src/main.rs](src/main.rs) with no changes.
 
 So before reading a Rust vs Rattle number, ask which flags.
 
-## What I can't explain
+## Why overflow checks looked faster
 
-Overflow checks alone made Rust slower (1555.0 ms). Aborting on a panic alone made it faster (1398.8).
-Both together were faster still (1352.2). I haven't read the machine code. If you know why, open an
-issue. I'd like to know.
+Overflow checks alone made Rust slower (1555.0 ms). With `panic=abort` already set, the same checks made
+it 3.3% faster (1398.8 to 1352.2). I couldn't explain that, so on 25 December I followed it up. Two
+things came out of it.
+
+**A call that never runs.** `Vec::push` can grow the queue, and in this program it never does. With
+unwinding on, the compiler has to plan for it anyway, and it keeps reloading pointers from the stack
+inside the search loop. [followup/main_nogrow.rs](followup/main_nogrow.rs) writes into the queue without
+`push`, and with unwinding still on it is about as fast as the `panic=abort` builds.
+
+**Where the code sits in memory.** The same machine code, linked 16 bytes further along, changed its
+time by about 4%. That is more than the 3.3%.
+
+| 60,000 searches, 15 runs each, the same code at 4 addresses | Fastest ms | Slowest ms | Mean ms |
+|---|---|---|---|
+| `rustc -C opt-level=3` | 1523.9 | 1556.5 | 1538.5 |
+| `+ panic=abort` | 1384.7 | 1448.2 | 1421.2 |
+| `+ panic=abort`, overflow checks | 1379.4 | 1412.5 | 1392.6 |
+| no `push`, unwinding on | 1375.3 | 1428.9 | 1390.8 |
+
+At its fastest address the `panic=abort` build is level with the one that also has overflow checks.
+Averaged over eight addresses (shorter runs) about 2% is left, and that part I still can't explain. I
+didn't measure what in the processor causes the swings, and I didn't move the Rattle builds.
+
+So a gap under about 5% between two builds of this program says nothing until the code has been moved
+around. Rattle with proofs on and `rustc` with both flags are level here.
+
+These times are from a later session on a busier computer. Compare them with each other, not with the
+first table.
 
 ## Run it
 
@@ -49,6 +74,19 @@ python3 -I summarize.py my-times.csv
 
 If you only have Rust, the `rustc` lines of [build.sh](build.sh) work on their own.
 
+The follow-up needs only `rustc`, Python 3 and binutils. It takes the two Rattle builds along when
+`build.sh` has made them.
+
+```sh
+followup/build.sh                                            # the builds, the moved copies, and a check that their code is the same
+python3 -I followup/time_quiet.py short 30 my-short.csv      # 6,000 searches: every build, eight addresses
+python3 -I followup/time_quiet.py full 15 my-full.csv        # 60,000 searches: the main builds, four addresses
+python3 -I followup/summarize.py my-full.csv
+```
+
+To try it on a small program of your own, add `-C link-arg=-Wl,-Ttext=0x20000` to its `rustc` line, then
+`0x20010`, `0x20020` and `0x20030`, and time the four.
+
 ## What this is worth
 
 - **One program.** Breadth-first search over 64 mazes of 64×64 cells, with its memory reused between
@@ -60,7 +98,12 @@ If you only have Rust, the `rustc` lines of [build.sh](build.sh) work on their o
 - **"With proofs on"** means Rattle proved that the program has no undefined behaviour, as far as
   Rattle itself can be trusted. It does not prove that the paths it finds are the shortest.
 
-Every timing is in [results/](results): two sessions on 19 December 2026, with a rebuild in between.
-The table is session 2. The rows that are in both sessions agree within 0.5%.
+Every timing is in [results/](results). `2026-12-19-session1.csv` and `session2` are the first two
+sessions, with a rebuild in between. The first table is session 2, and the rows that are in both sessions
+agree within 0.5%. `2026-12-25-full.csv` and `-short.csv` are the follow-up. In those, `counts` is 0 for a
+run that was disturbed and done again, and `both` is `panic=abort` with overflow checks. `bfs_rattle_unproved_o3_wp`
+is Rattle `--unproved -O3 --whole-program`, which `build.sh` here doesn't make.
+[followup/event_counts.txt](followup/event_counts.txt) counts what the search loop does
+([count_events.rs](followup/count_events.rs)): the queue never grows.
 
 License: Apache 2.0.

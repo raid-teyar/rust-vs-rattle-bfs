@@ -1,0 +1,8 @@
+checksum 209242662 (runs 60000, unreachable 22501)
+popped=125655226 goal_hits=37499 non_goal=125617727
+up:    in_bounds=123705195 open=87943325 push=11889496
+down:  in_bounds=123867399 open=87970512 push=29784252
+left:  in_bounds=123772720 open=87879539 push=17893627
+right: in_bounds=123836466 open=87906725 push=66058786
+total: neighbor_checks=495181780 open=351700101 pushes=125626161 max_queue_len=2905 queue_grows=0
+edges: col63_after_lt_push=91861 row63_after_up_push=64691 row63_and_col0=20625
