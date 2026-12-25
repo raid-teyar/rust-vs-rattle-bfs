@@ -4,6 +4,8 @@ The same `.rs` file, built with `rustc` and with [Rattle](https://github.com/ant
 Anthropic's new programming language (a research preview). Rattle reads a file that ends in `.rs` as
 Rust, so both compilers get [src/main.rs](src/main.rs) with no changes.
 
+The whole story: [Rattle vs Rust: which is faster depends on where code lands](https://raidteyar.com/blog/rattle-vs-rust-which-is-faster-depends-on-where-code-lands/).
+
 | Build | Median ms | Against `rustc -C opt-level=3` |
 |---|---|---|
 | `rustc`, no flags (a debug build) | 4143.1 | 2.79x the time |
