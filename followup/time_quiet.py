@@ -50,7 +50,10 @@ kept = sum(map(len, have.values()))
 for n in range(rounds):
     order = list(BUILDS); random.Random(n).shuffle(order)
     for b in order:
+        since = time.time()
         while b not in have.get(n, ()):
+            if time.time() - since > 15:
+                print(f"core {CORE} is busy, still waiting for {b}. Another core: CORE=n", file=sys.stderr); since = time.time()
             if not quiet(): continue
             wall, cpu, busy, total = run(b); tried += 1; ok = busy <= TICKS and wall - cpu < wall * ASIDE + 1.0
             w.writerow([time.strftime("%F %T"), CORE, n, b, f"{wall:.2f}", f"{cpu:.2f}", busy, f"{total:.3f}", int(ok)]); f.flush()
